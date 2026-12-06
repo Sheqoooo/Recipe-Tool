@@ -49,3 +49,51 @@ it('akzeptiert ausdrücklich bereitgestellten Text aller drei Plattformen und pr
 it('hält Veröffentlichungsdaten und allgemeine Kochwerbung nicht für Zutatenmengen',()=>{
  expect(()=>socialDescription('<meta name="description" content="November 12, 2026: EASY TOFU DÖNER. This recipe video shows a delicious dinner. Watch the full video for all ingredients!">')).toThrow();
 });
+const caption='Zutaten: 200 g Tomaten, 100 g Reis. Den Reis kochen und die Tomaten würfeln. Alles mischen und servieren.';
+const publicJson=(value:unknown)=>'<script type="application/json">'+JSON.stringify(value)+'</script>';
+it('bevorzugt eine auslesbare Rezeptbeschreibung vor längerem allgemeinem Metatext',()=>{
+ expect(socialDescription('<meta name="description" content="'+('Log in to Instagram. '.repeat(30))+'"><meta property="og:description" content="'+caption+'">')).toBe(caption);
+});
+it.each([
+ {code:'abc',caption:{text:caption}},
+ {shortcode:'abc',edge_media_to_caption:{edges:[{node:{text:caption}}]}}
+])('liest öffentliche JSON-Captions ausschließlich zum angefragten Reel',item=>{
+ const html=publicJson({items:[{code:'other',caption:{text:caption+' Fremdes Rezept.'}},item]});
+ expect(socialDescription(html,true,'abc')).toBe(caption);
+ expect(()=>socialDescription(html,true,'missing')).toThrow();
+ expect(()=>socialDescription(html)).toThrow();
+});
+it('verwirft fremde, mehrdeutige, ausführbare und zu tief verschachtelte JSON-Captions',()=>{
+ const item={code:'abc',caption:{text:caption}};
+ expect(()=>socialDescription(publicJson([{...item,code:'other'}]),true,'abc')).toThrow();
+ expect(()=>socialDescription(publicJson([item,{...item,caption:{text:caption+' Andere Fassung.'}}]),true,'abc')).toThrow();
+ expect(()=>socialDescription('<script>window.data='+JSON.stringify(item)+'</script>',true,'abc')).toThrow();
+ let nested:unknown=item;for(let i=0;i<66;i++)nested={nested};
+ expect(()=>socialDescription(publicJson(nested),true,'abc')).toThrow();
+ expect(()=>socialDescription(publicJson({...item,caption:undefined,comments:[{text:caption}]}),true,'abc')).toThrow();
+});
+it('begrenzt auch öffentliche JSON-Captions auf 20 KB',()=>{
+ expect(()=>socialDescription(publicJson({code:'abc',caption:{text:caption+'x'.repeat(20000)}}),true,'abc')).toThrow(/Textlimit/);
+});
+it('importiert eine öffentliche JSON-Caption ohne Medienabruf oder zusätzliche Plattformanfragen',async()=>{
+ const f=vi.fn(async(input:RequestInfo|URL)=>String(input).includes('dns-query')?dns():new Response(publicJson({items:[{code:'abc',caption:{text:caption}}]}),{headers:{'content-type':'text/html'}}));
+ const source=await readWeb('https://www.instagram.com/reel/abc/?igsh=tracking',{...localEnv({} as D1Database),RECIPE_ALLOWED_HOSTS:''},f as typeof fetch);
+ expect(source).toMatchObject({url:'https://www.instagram.com/reel/abc/',text:caption,provenance:'description'});
+ expect(source.video).toBeUndefined();expect(f).toHaveBeenCalledTimes(3);
+});
+it('akzeptiert gezählte Zutaten im konkreten Reel-Format ohne unnötige Videoanalyse',async()=>{
+ // Reduced, synthetic regression for C_TEznUNarR: one metric quantity,
+ // two counted ingredients and explicit ingredient/preparation sections.
+ const text='Zutaten:\n4 Eigelb\nCirca 200 ml Olivenöl\n2 Knoblauchzehen\n\nZubereitung:\nÖl und Knoblauch in eine Form geben. Eigelb hinzufügen und vorsichtig im Ofen garen.';
+ const f=vi.fn(async(input:RequestInfo|URL)=>String(input).includes('dns-query')?dns():new Response('<meta property="og:description" content="'+text+'">',{headers:{'content-type':'text/html'}}));
+ const source=await readWeb('https://www.instagram.com/reel/C_TEznUNarR/?bqrl=MXY5Mzc3c2tiYXNmYQ==',{...localEnv({} as D1Database),RECIPE_ALLOWED_HOSTS:'',VIDEO_ANALYSIS_ENABLED:'true',MEDIA:{} as NonNullable<ReturnType<typeof localEnv>['MEDIA']>},f as typeof fetch);
+ expect(source).toMatchObject({url:'https://www.instagram.com/reel/C_TEznUNarR/',text,provenance:'description'});
+ expect(source.video).toBeUndefined();expect(f).toHaveBeenCalledTimes(3);
+});
+it.each([
+ 'Zutaten:\n4 Eigelb\n2 Knoblauchzehen\nDie Zubereitung steht ausschließlich im Video. Bitte anschauen und abonnieren!',
+ '32 likes\n315 comments\nZubereitung:\nWatch the recipe video for all ingredients and instructions. Follow for more!',
+ 'Zutaten:\nOlivenöl\nZubereitung:\n30 Minuten garen\n80 Grad einstellen\nDieses Rezept findet ihr vollständig im Video.'
+])('hält Zahlen außerhalb einer abgegrenzten Zutatenliste nicht für gezählte Zutaten',text=>{
+ expect(()=>socialDescription('<meta name="description" content="'+text+'">')).toThrow();
+});

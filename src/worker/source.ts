@@ -73,9 +73,10 @@ export async function readWeb(value:string,env:Env,fetcher:typeof fetch=fetch,de
     if(!/^(text\/html|application\/xhtml\+xml)(;|$)/i.test(response.headers.get('content-type')||''))throw new AppError('SOURCE_TYPE','Der Link liefert keine Rezept-Webseite.',422);
     const html=await limitedText(response,2000000);
     if(platform){
-      const description=socialDescription(html,false);
+      const instagramCode=platform==='instagram'?new URL(canonical).pathname.split('/')[2]:undefined;
+      const description=socialDescription(html,false,instagramCode);
       if(forceVideo){const video=await readPublicVideo(new URL(canonical),url,html,env,fetcher,deadline);return {kind:'web',url:canonical,text:description,provenance:'public_video',video};}
-      try{return {kind:'web',url:canonical,text:socialDescription(html),provenance:'description'};}catch(error){if(!(error instanceof AppError)||error.code!=='VIDEO_SOURCE_REQUIRED')throw error;}
+      try{return {kind:'web',url:canonical,text:socialDescription(html,true,instagramCode),provenance:'description'};}catch(error){if(!(error instanceof AppError)||error.code!=='VIDEO_SOURCE_REQUIRED')throw error;}
       if(depth===0){for(const raw of description.match(/https:\/\/[^\s<>"']+/g)||[]){
         let linked:URL;try{linked=normalizeUrl(raw.replace(/[.,;)]+$/,''));}catch{continue;}
         if(videoPlatform(linked)||linked.hostname===original.hostname||/(^|\.)(?:youtube\.com|youtu\.be|instagram\.com|tiktok\.com)$/.test(linked.hostname))continue;
