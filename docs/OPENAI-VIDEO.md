@@ -4,7 +4,9 @@ Stand: 13. November 2026. Video-Uploads sind auf Nutzerwunsch ausgeschlossen. Ke
 
 ## Status und tatsächlicher Ablauf
 
-Der Linkimport prüft zuerst öffentliche Rezeptbeschreibungen (mindestens zwei Mengen-/Einheitsangaben als Heuristik) und höchstens eine ausdrücklich verlinkte externe Rezeptseite. Das ist Textverarbeitung und wird am Rezept so gekennzeichnet. Ein Datum oder der Ausdruck „recipe video“ allein genügt nicht.
+Der Linkimport prüft zuerst öffentliche Rezeptbeschreibungen (mindestens zwei Mengen-/Einheitsangaben als Heuristik) und höchstens eine ausdrücklich verlinkte externe Rezeptseite. Alternativ genügen zwei mit Zahl beginnende Zutatenzeilen innerhalb eines ausdrücklich mit `Zutaten:`/`Ingredients:` eingeleiteten und durch eine Zubereitungsüberschrift abgeschlossenen Abschnitts. So werden etwa „4 Eigelb“ und „2 Knoblauchzehen“ nicht wegen fehlender Gewichtseinheiten abgelehnt. Die abschließende KI-/Rezeptvalidierung bleibt unverändert. Das ist Textverarbeitung und wird am Rezept so gekennzeichnet. Ein Datum oder der Ausdruck „recipe video“ allein genügt nicht.
+
+Instagram-Captions werden zusätzlich zu Meta-Tags aus bereits öffentlich ausgelieferten `application/json`-Scripts gelesen: nur `caption.text` oder `edge_media_to_caption` eines über `code`/`shortcode` zum angefragten Post passenden Datensatzes. Empfehlungen und Kommentare bleiben ausgeschlossen; widersprüchliche Captions werden nicht übernommen. Die JSON-Suche ist auf 50.000 Knoten und 64 Verschachtelungsebenen begrenzt, der ausgewählte Text weiterhin auf 20 KB. Kein Script wird ausgeführt und es entsteht keine zusätzliche Plattformanfrage. Bei mehreren Meta-Beschreibungen wird die längste mit ausreichenden Rezeptmerkmalen gewählt, nicht pauschal der längste allgemeine Text.
 
 Neu implementiert, lokal ohne Flag/Binding **standardmäßig deaktiviert**; die Produktionskonfiguration bereitet die Aktivierung beim vom Betreiber freigegebenen Merge/Deployment vor: automatischer Medienpfad für öffentlich zugängliche Instagram- und TikTok-Playerdaten. Er erfordert `VIDEO_ANALYSIS_ENABLED=true` UND das Cloudflare-Binding `MEDIA`. Es gibt kein Uploadformular und keine Übertragung von Videodateien aus dem Browser.
 
@@ -36,7 +38,7 @@ YouTube/Shorts: Linkerkennung, Beschreibung und rechtmäßig bereitgestellter Te
 
 Instagram/TikTok: nur Daten, die die Plattform im normalen öffentlichen Player ausliefert UND deren Medienabruf tatsächlich erlaubt wird. Ein öffentlicher Post garantiert weder technischen Zugriff noch Nutzungsrechte. Keine Account-Cookies, privaten Videos, wechselnden Proxies, Challenge-Umgehung, Signaturentschlüsselung oder ungeprüften Downloader. Betreiber/Nutzer müssen die Berechtigung zur Verarbeitung und Plattformbedingungen prüfen. Die Anwendung verleiht keine Nutzungsrechte.
 
-Die Meta-Beschreibungsprüfung bleibt heuristisch: auch zwei Mengen beweisen kein vollständiges Rezept. Ein vom Modell abgelehnter Beschreibungsimport wird derzeit nicht durch eine zweite kostenpflichtige Videoanalyse wiederholt.
+Die Beschreibungsprüfung bleibt heuristisch: auch zwei Mengen oder gezählte Zutaten beweisen kein vollständiges Rezept. Ein vom Modell abgelehnter Beschreibungsimport wird derzeit nicht durch eine zweite kostenpflichtige Videoanalyse wiederholt.
 
 ## Modelle und Kosten
 
