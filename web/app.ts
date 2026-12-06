@@ -175,7 +175,7 @@ document.addEventListener('submit',async event=>{
     }else if(form.id==='editor-form')await saveEditor();
     else if(form.id==='bring-form'){await api('/api/bring/configure',{list_id:$<HTMLSelectElement>('#bring-list').value});$('#bring-form').hidden=true;await refresh();notify('Gemeinsame Bring!-Liste verbunden.');}
     else if(form.id==='member-form'){await api('/api/members',{email:input('#member-email').value,role:$<HTMLSelectElement>('#member-role').value});await refresh();input('#member-email').value='';notify('Kochbuch-Zugriff erlaubt. Auch die Access-Richtlinie muss die Person zulassen.');}
-  }catch(e){if(form.id==='import-form'&&e instanceof Error&&'code'in e&&e.code==='VIDEO_SOURCE_REQUIRED')$('#transcript-panel').hidden=false;const message=e instanceof Error?e.message:'Anfrage fehlgeschlagen.';if(form.id==='editor-form'){$('#editor-error').textContent=message;$('#editor-error').hidden=false;}else notify(message,true);}
+  }catch(e){if(form.id==='import-form'&&e instanceof Error&&'code'in e&&(e.code==='VIDEO_SOURCE_REQUIRED'||e.code==='NO_RECIPE'&&!$('#provide-video').hidden))$('#transcript-panel').hidden=false;const message=e instanceof Error?e.message:'Anfrage fehlgeschlagen.';if(form.id==='editor-form'){$('#editor-error').textContent=message;$('#editor-error').hidden=false;}else notify(message,true);}
   finally{if(b){b.disabled=state.read_only;if(form.id==='import-form'){b.textContent='→';b.removeAttribute('aria-busy');$('#import-progress').hidden=true;}}}
 });
 input('#search').addEventListener('input',renderRecipes);

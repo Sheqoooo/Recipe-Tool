@@ -32,6 +32,23 @@ it('Importfehler werden ohne Rohdaten protokolliert und behalten Kostenreservier
   expect((await app.post('/api/import',{value:'https://recipes.example/pasta'})).status).toBe(503);const state=await(await app.get()).json() as AppState;
   expect(state.recipes).toHaveLength(0);expect(state.imports[0].error_code).toBe('AI_RATE_LIMIT');expect((await env.DB.prepare('SELECT reserved_cost_microusd FROM imports').first<{reserved_cost_microusd:number}>())!.reserved_cost_microusd).toBeGreaterThan(0);
 });
+it('unterscheidet bei Videolinks KI-Ablehnung und Abruffehler ohne Rohdaten oder automatische Wiederholung',async()=>{
+ const f=appFixture(),url='https://www.instagram.com/reel/C_TEznUNarR/';
+ const error=new AppError('NO_RECIPE','PRIVATE_MODEL_DETAILS',422);error.usage={input_tokens:100,output_tokens:20,model:'mock',estimated_cost_microusd:400};
+ f.generate.mockRejectedValueOnce(error);
+ const response=await f.post('/api/import',{value:url});
+ expect(response.status).toBe(422);expect(response.headers.get('Cache-Control')).toContain('no-store');
+ const body=await response.json() as {code:string;error:string};
+ expect(body.code).toBe('NO_RECIPE');expect(body.error).toContain('Im ausgewerteten Inhalt');
+ expect(body.error).not.toContain('PRIVATE_MODEL_DETAILS');
+ const state=await(await f.get()).json() as AppState;
+ expect(state.imports[0]).toMatchObject({error_code:'NO_RECIPE',input_tokens:100,output_tokens:20,estimated_cost_microusd:400});
+ expect(state.recipes).toHaveLength(0);expect(f.generate).toHaveBeenCalledTimes(1);
+ f.read.mockRejectedValueOnce(new AppError('SOURCE_UNAVAILABLE','PRIVATE_SOURCE_DETAILS',422));
+ const unavailable=await f.post('/api/import',{value:url});
+ expect((await unavailable.json() as {code:string}).code).toBe('VIDEO_SOURCE_REQUIRED');
+ expect(f.generate).toHaveBeenCalledTimes(1);
+});
 it('Mitglied darf eigene Rezepte, aber nicht fremde bearbeiten oder löschen',async()=>{
   const repo=new Repository(env.DB),owner=actor('owner'),other=actor('other');await seed(owner);await seed(other);
   const source={url:'https://recipes.example/pasta',kind:'web' as const};const config=localEnv(env.DB);const job=await repo.reserve(owner,source,config,50000);const id=await repo.save(recipe,owner,source,job,generated.usage);
