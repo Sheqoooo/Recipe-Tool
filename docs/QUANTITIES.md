@@ -25,3 +25,5 @@ Ohne passenden geprüften Portionswert bleiben feste Zutaten beim europäischen 
 Zutaten und explizite, eindeutig zugeordnete Einzel-/Teilmengen in Schritten verwenden dieselbe Referenz. Vollständig erkannte Mengenbereiche werden an beiden Grenzen umgerechnet. Die Normalisierung ersetzt keine Teilmenge durch die Gesamtmenge. Anzeige und Bring!-Export verwenden die gespeicherten Zielwerte. Mehrdeutige Trennzeichen bleiben konservativ unangetastet; verbleibende Cup-Ausdrücke führen zur kontrollierten Ablehnung statt zu geratenen Zielmengen.
 
 Keine nachträgliche Rückrechnung von gespeichertem „710 ml Rotkohl“ ohne gesicherte Ausgangsmenge. Keine Migration und keine automatische Neubewertung deduplizierter Rezepte. Tests prüfen feste Regeln, API-Persistenz, Anzeige und Bring!-Formatierung mit gemockter KI; kein Live-Nachweis der Modellbefolgung.
+
+Die ausschließlich lokale Browser-Testkonfiguration erlaubt 100 Mock-Importe pro Minute, damit Desktop- und Mobile-Prüfungen auf frischer Fixture-D1 nicht am produktiven Fünfer-Standardlimit scheitern. Produktionslimits bleiben unverändert; die D1-/API-Tests prüfen die Begrenzung separat.
