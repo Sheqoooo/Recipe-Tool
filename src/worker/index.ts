@@ -119,7 +119,9 @@ export function createApp(deps:Dependencies={}){
           }
           const recipeId=await repo.save(recipe,actor,source,importId,generated.usage,image);
           return json({id:recipeId,existing:false},201);
-        }catch(error){await repo.fail(importId,error instanceof AppError?error.code:'IMPORT_FAILED',error instanceof AppError?error.usage:undefined);if(platform&&error instanceof AppError&&['SOURCE_UNAVAILABLE','SOURCE_TYPE','SOURCE_EMPTY','NO_RECIPE'].includes(error.code))throw new AppError('VIDEO_SOURCE_REQUIRED','Das Rezept ist aus dem Video-Link nicht ausreichend auslesbar. Bitte Beschreibung oder Transkript bereitstellen.',422);throw error;}
+        }catch(error){await repo.fail(importId,error instanceof AppError?error.code:'IMPORT_FAILED',error instanceof AppError?error.usage:undefined);
+          if(platform&&error instanceof AppError&&error.code==='NO_RECIPE')throw new AppError('NO_RECIPE','Im ausgewerteten Inhalt wurde kein vollständiges Rezept erkannt. Du kannst eine rechtmäßig bereitgestellte Rezeptbeschreibung oder ein Transkript ergänzen.',422);
+          if(platform&&error instanceof AppError&&['SOURCE_UNAVAILABLE','SOURCE_TYPE','SOURCE_EMPTY'].includes(error.code))throw new AppError('VIDEO_SOURCE_REQUIRED','Das Rezept ist aus dem Video-Link nicht ausreichend auslesbar. Bitte Beschreibung oder Transkript bereitstellen.',422);throw error;}
       }
       if(path==='/api/recipes/save'){
         const recipe=Object.fromEntries(Object.keys(recipeSchema.shape).map(key=>[key,data[key]]));

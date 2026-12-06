@@ -40,6 +40,10 @@ Instagram/TikTok: nur Daten, die die Plattform im normalen öffentlichen Player 
 
 Die Beschreibungsprüfung bleibt heuristisch: auch zwei Mengen oder gezählte Zutaten beweisen kein vollständiges Rezept. Ein vom Modell abgelehnter Beschreibungsimport wird derzeit nicht durch eine zweite kostenpflichtige Videoanalyse wiederholt.
 
+Der Extraktionsprompt unterscheidet kulinarische Zubereitungsschritte von fremden Steueranweisungen. Ein erkennbares Gericht mit benannten Zutaten und nachvollziehbaren Schritten darf trotz fehlender Portionenzahl, Zeiten oder einzelner Mengen als Rezept ausgegeben werden; unbekannte Werte bleiben `null`, unbekannte Einheiten leer. Werbung und Hashtags entwerten vorhandene Rezeptdaten nicht. Fehlen Zutaten oder Zubereitung, bleibt die Ablehnung erforderlich. Diese Präzisierung ist mit gemockten Antworten und unverändert strikter Rezeptvalidierung getestet; ihre Wirkung beim produktiven Modell muss der Betreiber mit dem konkreten Reel prüfen, sie ist kein belegter Nachweis der früheren Ablehnungsursache.
+
+`NO_RECIPE` bleibt bei Videolinks als eigener API-Code erhalten und wird nicht mehr in einen Abruffehler umgeschrieben. Die Oberfläche zeigt die Ablehnung und bietet weiterhin bereitgestellten Text an. `VIDEO_SOURCE_REQUIRED` bezeichnet weiterhin einen fehlenden ausreichenden Quellenzugriff. Der gespeicherte Originalcode und bekannte Verbrauchsdaten bleiben unverändert erhalten. Keine automatische Wiederholung, kein Modellwechsel und kein zusätzlicher KI-Aufruf.
+
 ## Modelle und Kosten
 
 | Aufgabe | Standard | Status |

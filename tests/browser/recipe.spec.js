@@ -69,6 +69,22 @@ test('Rezepte importieren, öffnen und korrigieren ohne interne Einkaufsliste',a
  await expect(page.locator('#recipe-grid')).toContainText('Korrigiertes Rezept');
  await page.screenshot({path:info.outputPath('recipe-only-collection.png'),fullPage:true});expect(errors).toEqual([]);
 });
+for(const sample of [
+ {name:'KI-Ablehnung beim Reel',url:'https://www.instagram.com/reel/C_TEznUNarR/',code:'NO_RECIPE',message:'Im ausgewerteten Inhalt wurde kein vollständiges Rezept erkannt.',alternative:true},
+ {name:'Abruffehler beim Reel',url:'https://www.instagram.com/reel/C_TEznUNarR/',code:'VIDEO_SOURCE_REQUIRED',message:'Die Rezeptseite ist nicht zugänglich.',alternative:true},
+ {name:'KI-Ablehnung einer Webseite',url:'https://recipes.example/not-a-recipe',code:'NO_RECIPE',message:'In der Quelle wurde kein vollständiges Rezept erkannt.',alternative:false}
+]){
+ test(sample.name+' bleibt unterscheidbar und startet keine automatische Wiederholung',async({page})=>{
+  let requests=0;
+  await page.route('**/api/import',route=>{requests++;return route.fulfill({status:422,json:{code:sample.code,error:sample.message}});});
+  await page.goto('/');await page.locator('#source').fill(sample.url);await page.locator('#import-submit').click();
+  await expect(page.locator('#notice')).toHaveText(sample.message);
+  if(sample.alternative)await expect(page.locator('#transcript-panel')).toBeVisible();
+  else await expect(page.locator('#transcript-panel')).toBeHidden();
+  await expect(page.locator('#source')).toHaveValue(sample.url);await expect(page.locator('#import-submit')).toBeEnabled();
+  expect(requests).toBe(1);
+ });
+}
 test('Bring-Zielliste einrichten und einzelne Zutaten über Plus senden',async({page},info)=>{
  const requests=[],errors=[],payloads=[];let ready=false,inFlight=0,maxInFlight=0;
  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(r.url().includes('getbring.com'))requests.push(r.url());});
