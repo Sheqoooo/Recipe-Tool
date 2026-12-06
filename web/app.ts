@@ -4,6 +4,7 @@ import {videoPlatform} from '../src/shared/video-platform.js';
 declare const __REZEPTWERK_DEMO__:boolean;
 import type { AppState,Recipe,RecipeData,BringList,BringExportResult } from '../src/shared/types.js';
 import {stepInstruction} from '../src/shared/step-quantities.js';
+import {quantityNumber} from '../src/shared/quantities.js';
 type Ingredient=RecipeData['ingredients'][number];
 type Step=RecipeData['steps'][number];
 let state:AppState={recipes:[],members:[],imports:[],has_key:false,read_only:true,user:{id:'',email:'',role:'member',active:0}};
@@ -16,7 +17,7 @@ const input=(s:string)=>$<HTMLInputElement>(s);
 const dialog=()=>$<HTMLDialogElement>('#recipe-dialog');
 const esc=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 const fmt=(v:number|null)=>v===null?'':v.toLocaleString('de-DE',{maximumFractionDigits:2});
-const quantity=(i:{amount:number|null;unit:string})=>[fmt(i.amount),i.unit].filter(Boolean).join(' ');
+const quantity=(i:{amount:number|null;unit:string})=>[i.amount===null?'':quantityNumber(i.amount),i.unit].filter(Boolean).join(' ');
 const preview=location.protocol==='file:'||new URLSearchParams(location.search).get('preview')==='1';
 let timer:ReturnType<typeof setTimeout>|undefined;
 function notify(message:string,error=false){$('#notice').textContent=message;$('#notice').hidden=false;$('#notice').classList.toggle('error',error);clearTimeout(timer);timer=setTimeout(()=>{$('#notice').hidden=true;},error?15000:6000);}

@@ -8,5 +8,5 @@
   "preview_urls": false,
   "assets": {"directory":"../dist/client","binding":"ASSETS","run_worker_first":true},
   "d1_databases":[{"binding":"DB","database_name":"browser-fixture-local","database_id":"22222222-2222-4222-8222-222222222222","migrations_dir":"../migrations","remote":false}],
-  "vars":{"APP_ENV":"local","AUTH_MODE":"local","OPENAI_API_KEY":"offline-test-placeholder"}
+  "vars":{"APP_ENV":"local","AUTH_MODE":"local","OPENAI_API_KEY":"offline-test-placeholder","USER_IMPORTS_PER_MINUTE":"100"}
 }

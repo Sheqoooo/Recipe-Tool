@@ -23,6 +23,20 @@ it('Webimport speichert direkt; gemeinsame Sammlung und Korrektur funktionieren'
  state=await(await app.get()).json() as AppState;expect(state.recipes[0].title).toBe('Korrigierte Pasta');
  expect((await app.post('/api/recipes/delete',{id})).status).toBe(200);expect((await(await app.get()).json() as AppState).recipes).toHaveLength(0);
 });
+it('speichert Küchenmengen für Zutaten und Schritte konsistent und erhält die Ausgangsangaben',async()=>{
+ const f=appFixture();
+ f.generate.mockResolvedValueOnce({...generated,recipe:{...recipe,ingredients:[
+  {name:'Lachs',amount:1,unit:'lb',note:'ohne Haut'},
+  {name:'Rotkohl',amount:3,unit:'cups',note:'dünn geschnitten'},
+  {name:'Koriandergrün',amount:.5,unit:'cup',note:'locker gefüllt'}],
+  steps:[{text:'1 lb Lachs mit 3 cups Rotkohl und 1/2 cup Koriandergrün zubereiten.',ingredient_indices:[0,1,2]}]}});
+ const response=await f.post('/api/import',{value:'https://recipes.example/kitchen-quantities'});expect(response.status).toBe(201);
+ const state=await(await f.get()).json() as AppState,r=state.recipes[0];
+ expect(r.ingredients.map(i=>[i.amount,i.unit])).toEqual([[450,'g'],[210,'g'],[8,'EL']]);
+ expect(r.ingredients[0].note).toContain('1 lb');expect(r.ingredients[1].note).toContain('geschnitten');
+ expect(r.steps[0].text).toBe('450 g Lachs mit 210 g Rotkohl und 8 EL Koriandergrün zubereiten.');
+ expect(f.generate).toHaveBeenCalledTimes(1);
+});
 it('bekannte Quelle verursacht keine zweite KI-Anfrage',async()=>{const app=appFixture();await app.post('/api/import',{value:'https://recipes.example/pasta'});expect((await app.post('/api/import',{value:'https://recipes.example/pasta#zutaten'})).status).toBe(200);expect(app.generate).toHaveBeenCalledTimes(1);});
 it('fehlender Key, falsche Origin und ungültige Mengen verursachen keine KI-Kosten',async()=>{
   const app=appFixture();app.config.OPENAI_API_KEY=undefined;expect((await app.post('/api/import',{value:'https://recipes.example/pasta'})).status).toBe(503);expect((await app.post('/api/import',{value:'https://recipes.example/pasta'},'https://evil.example')).status).toBe(403);expect(app.generate).not.toHaveBeenCalled();
