@@ -69,6 +69,24 @@ test('Rezepte importieren, öffnen und korrigieren ohne interne Einkaufsliste',a
  await expect(page.locator('#recipe-grid')).toContainText('Korrigiertes Rezept');
  await page.screenshot({path:info.outputPath('recipe-only-collection.png'),fullPage:true});expect(errors).toEqual([]);
 });
+test('zeigt gespeicherte Küchenmengen und Herkunft konsistent in Zutaten und Schritten',async({page},info)=>{
+ const headers={Origin:'http://127.0.0.1:8877','X-Rezeptwerk-Request':'1'};
+ const response=await page.request.post('/api/import',{headers,data:{value:'https://example.com/kitchen-quantities-'+info.project.name}});
+ expect(response.ok()).toBe(true);const {id}=await response.json();
+ const state=await(await page.request.get('/api/state')).json(),original=state.recipes.find(r=>r.id===id);
+ const saved=await page.request.post('/api/recipes/save',{headers,data:{...original,ingredients:[
+  {name:'Lachs',amount:1,unit:'lb',note:''},{name:'Rotkohl',amount:3,unit:'cups',note:'fein geschnitten'},{name:'Koriandergrün',amount:.5,unit:'cup',note:'locker gefüllt'}],
+  steps:[{text:'1 lb Lachs mit 3 cups Rotkohl und 1/2 cup Koriandergrün servieren.',ingredient_indices:[0,1,2]}]}});
+ expect(saved.ok()).toBe(true);
+ await page.goto('/#collection');await page.locator('.recipe-cover[data-open="'+id+'"]').click();
+ const quantities=page.locator('.ingredient-view strong');
+ await expect(quantities).toHaveText(['450 g','210 g','8 EL']);
+ await expect(page.locator('.ingredient-view')).toContainText('1 lb');
+ await expect(page.locator('.ingredient-view')).toContainText('USDA FDC 169977');
+ await expect(page.locator('.method-list')).toContainText('Lachs (450 g)');
+ await expect(page.locator('.method-list')).toContainText('Rotkohl (210 g)');
+ await expect(page.locator('.method-list')).toContainText('Koriandergrün (8 EL)');
+});
 for(const sample of [
  {name:'KI-Ablehnung beim Reel',url:'https://www.instagram.com/reel/C_TEznUNarR/',code:'NO_RECIPE',message:'Im ausgewerteten Inhalt wurde kein vollständiges Rezept erkannt.',alternative:true},
  {name:'Abruffehler beim Reel',url:'https://www.instagram.com/reel/C_TEznUNarR/',code:'VIDEO_SOURCE_REQUIRED',message:'Die Rezeptseite ist nicht zugänglich.',alternative:true},

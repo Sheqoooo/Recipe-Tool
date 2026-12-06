@@ -1,5 +1,6 @@
 import type {RecipeData} from './types.js';
 import {AppError} from './errors.js';
+import {quantityNumber} from './quantities.js';
 export function normalizeIngredientName(name:string):string {
  return name.normalize('NFKC').replace(/\s+/g,' ').trim();
 }
@@ -18,7 +19,7 @@ export function bringIngredientName(name:string,unit=''):string {
 
 export function bringItem(ingredient:RecipeData['ingredients'][number],storedName?:string|null):{name:string;quantity:string}{
  const name=storedName??bringIngredientName(ingredient.name,ingredient.unit);
- const quantity=ingredient.amount===null?'Menge offen':[ingredient.amount.toLocaleString('de-DE',{maximumFractionDigits:6}),ingredient.unit].filter(Boolean).join(' ');
+ const quantity=ingredient.amount===null?'Menge offen':[quantityNumber(ingredient.amount),ingredient.unit].filter(Boolean).join(' ');
  if(!name||name.length>100||quantity.length>60||/[\u0000-\u001f\u007f]/.test(name+quantity))throw new AppError('BRING_INGREDIENT','Diese Zutat lässt sich nicht sicher an Bring! übertragen. Bitte Namen oder Menge im Rezept prüfen.',422);
  return {name,quantity};
 }

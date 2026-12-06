@@ -5,6 +5,10 @@ it('setzt explizite Mengen direkt hinter die Zutat, ohne Zutatenblock am Ende',(
  const r={...recipe,ingredients:[{name:'Paprikapulver',amount:1,unit:'TL',note:''},{name:'Reis',amount:200,unit:'g',note:''}],steps:[{text:'1 TL Paprikapulver hinzufügen. Danach 200 g Reis dazugeben und leicht anrösten.',ingredient_indices:[0,1]}]};
  expect(stepInstruction(r,0)).toBe('Paprikapulver (1 TL) hinzufügen. Danach Reis (200 g) dazugeben und leicht anrösten.');
 });
+it('formatiert natürliche europäische Löffelmengen direkt an der Zutat',()=>{
+ const r={...recipe,ingredients:[{name:'Koriandergrün',amount:8,unit:'EL',note:''}],steps:[{text:'8 EL Koriandergrün zugeben.',ingredient_indices:[0]}]};
+ expect(stepInstruction(r,0)).toBe('Koriandergrün (8 EL) zugeben.');
+});
 it('belässt bereits geklammerte Mengen und normale Sätze unverändert',()=>{
  const text='Paprikapulver (1 TL) hinzufügen. Danach den Reis dazugeben (200 g).';
  expect(stepInstruction({...recipe,steps:[{text,ingredient_indices:[0]}]},0)).toBe(text);

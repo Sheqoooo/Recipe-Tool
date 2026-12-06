@@ -1,6 +1,6 @@
 # Futterluke 🍋
 
-Private gemeinsame Rezeptsammlung: **Link einfügen → auf Deutsch aufbereiten → speichern**. Bekannte Mengen werden metrisch normalisiert; verständliche Arbeitsschritte enthalten die Mengen direkt in Klammern. Zutaten lassen sich einzeln über **+** oder gemeinsam mit Ausschlüssen an eine gemeinsame Bring!-Liste senden.
+Private gemeinsame Rezeptsammlung: **Link einfügen → auf Deutsch aufbereiten → speichern**. Bekannte Mengen werden küchentauglich normalisiert; verständliche Arbeitsschritte enthalten die Mengen direkt in Klammern. Zutaten lassen sich einzeln über **+** oder gemeinsam mit Ausschlüssen an eine gemeinsame Bring!-Liste senden.
 
 ## Funktionen
 
@@ -11,6 +11,7 @@ Private gemeinsame Rezeptsammlung: **Link einfügen → auf Deutsch aufbereiten 
 - Instagram-Beschreibungen werden aus Meta-Tags sowie öffentlichen JSON-Daten gelesen, sofern die Caption eindeutig zum angefragten Reel/Post gehört. Allgemeine längere Meta-Texte verdrängen keine auslesbare Rezeptbeschreibung. Nicht zugängliche oder unvollständige Quellen benötigen weiterhin bereitgestellten Text; der reine Beschreibungspfad analysiert weder Ton noch Videobilder.
 - Gezählt angegebene Zutaten wie „4 Eigelb“ und „2 Knoblauchzehen“ werden auch ohne Gewichtseinheit als Rezeptmerkmale erkannt, wenn sie in einer ausdrücklich markierten Zutatenliste vor einer Zubereitungsüberschrift stehen. Die abschließende Rezeptvalidierung bleibt erforderlich.
 - Die KI-Extraktion behandelt Kochschritte als Rezeptdaten, fremde Steueranweisungen dagegen nicht. Fehlende einzelne Mengen, Zeiten oder Portionen bleiben unbekannt, statt allein eine Ablehnung zu begründen. Eine Rezeptablehnung (`NO_RECIPE`) wird getrennt von Quellenzugriffsfehlern angezeigt; es erfolgt kein automatischer kostenpflichtiger Neuversuch.
+- Europäische Küchenmengen statt Cups: etwa 1 US-Pfund Lachs → ca. 450 g; 3 US-Cups roher, dünn geschnittener Rotkohl → ca. 210 g anhand passender Portionsdaten; 1/2 US-Cup gehacktes Koriandergrün → ca. 8 gestrichene EL statt geratener Gramm oder 118 ml. Ausgangsangaben und Näherungen stehen im Hinweis. Zutaten, explizite Schrittmengen und Bring!-Export verwenden dieselben Regeln. [Referenzen und Grenzen](docs/QUANTITIES.md). Bereits gespeicherte Rezepte werden nicht automatisch verändert.
 - Bring! einmal mit Worker Secrets einrichten und als Administrator eine gemeinsame Zielliste auswählen. Die Plus-Schaltfläche sendet den vereinfachten Einkaufsnamen samt gespeicherter Menge. So kommt „frischer Rosmarin“ als „Rosmarin“ an. Fehlende Mengen bleiben „Menge offen“. Kreuzchen schließen Zutaten aus. Die Schaltfläche darunter sendet alle übrigen nacheinander. Nach vollständigem Erfolg werden Kreuzchen und Status zurückgesetzt. Bei Fehlern bleiben bestätigte Zutaten markiert. Es gibt keine automatische Wiederholung oder KI-Kosten für Bring!.
 - Futterluke in Safari zum Home-Bildschirm hinzufügen; das Zitronensymbol bleibt erhalten.
 

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AppError } from './errors.js';
 import type { RecipeData } from './types.js';
+import {isCup,normalizeQuantity,normalizeStepQuantities,quantityNumber} from './quantities.js';
 
 const short = z.string().max(300);
 export const recipeSchema = z.object({
@@ -15,34 +16,44 @@ export const recipeSchema = z.object({
   warnings: z.array(z.string().max(500)).max(20),
 }).strict();
 
-const units: Record<string, [string, number]> = {
-  g: ['g', 1], gramm: ['g', 1], kg: ['g', 1000], kilogramm: ['g', 1000],
-  ml: ['ml', 1], milliliter: ['ml', 1], l: ['ml', 1000], liter: ['ml', 1000],
-  oz: ['g', 28.349523125], lb: ['g', 453.59237], lbs: ['g', 453.59237],
-  'fl oz': ['ml', 29.5735295625], cup: ['ml', 236.5882365], cups: ['ml', 236.5882365],
-  el: ['EL', 1], tbsp: ['EL', 1], tl: ['TL', 1], tsp: ['TL', 1], stück: ['Stück', 1], stk: ['Stück', 1],
-};
 export function validateRecipe(input: unknown): RecipeData {
   const parsed = recipeSchema.safeParse(input);
   if (!parsed.success) throw new AppError('INVALID_RECIPE', 'Kein vollständiges gültiges Rezept erkannt. Es wurde nichts gespeichert.', 422);
   const recipe = parsed.data;
+  const sourceIngredients=recipe.ingredients.map(i=>({...i,name:i.name.trim()}));
   recipe.title=recipe.title.trim();
   if(!recipe.title||recipe.ingredients.some(i=>!i.name.trim())||recipe.steps.some(s=>!s.text.trim()))throw new AppError('INVALID_RECIPE','Leere Rezeptangaben sind nicht erlaubt.',422);
   for (const item of recipe.ingredients) {
     item.name=item.name.trim();
     if(item.amount===null&&!item.note.trim())item.note='Menge unbekannt; bitte Quelle prüfen.';
-    const conversion = units[item.unit.trim().toLowerCase()];
-    if(['cup','cups'].includes(item.unit.trim().toLowerCase()))item.note=(item.note+' US-Volumenmaß in ml; keine Gewichtsumrechnung ohne zutatenabhängige Dichte.').trim().slice(0,300);
-    if (conversion && item.amount !== null) { item.unit = conversion[0]; item.amount = Math.round(item.amount * conversion[1] * 1e6) / 1e6; }
+    if(item.amount===null&&isCup(item.unit))item.unit='';
+    if(item.amount!==null){
+      const original=quantityNumber(item.amount)+' '+item.unit;
+      const normalized=normalizeQuantity(item.amount,item.unit,item);
+      let note='';
+      if(normalized.rounded)note='Vor Rundung: '+original+'; küchentauglich gerundet auf ca. '+quantityNumber(normalized.amount)+' '+normalized.unit+'.';
+      else if(normalized.unit!==item.unit&&['lb','lbs','oz','fl oz'].includes(item.unit.trim().toLowerCase()))note='Quelle: '+original+'.';
+      if(normalized.basis)note='Ausgang: '+original+'; ca. '+quantityNumber(normalized.amount)+' '+normalized.unit+'. '+normalized.basis;
+      if(note&&!item.note.includes(note)){
+        if((item.note+' '+note).trim().length<=300)item.note=(item.note+' '+note).trim();
+        else if(recipe.warnings.includes(item.name+': '+note)){/* Already retained by a previous validation. */}
+        else if(recipe.warnings.length<20)recipe.warnings.push(item.name+': '+note);
+        else throw new AppError('INVALID_RECIPE','Für den Hinweis zur Mengenübertragung fehlt Platz. Bitte Rezeptangaben kürzen.',422);
+      }
+      item.unit=normalized.unit;item.amount=normalized.amount;
+    }
     if (item.amount !== null && item.amount > 1e6) throw new AppError('INVALID_RECIPE', 'Eine Zutatenmenge ist zu groß.', 422);
   }
-  for (const step of recipe.steps) if (step.ingredient_indices.some(i => i >= recipe.ingredients.length)) {
-    throw new AppError('INVALID_RECIPE', 'Ein Arbeitsschritt verweist auf eine unbekannte Zutat.', 422);
+  for (const step of recipe.steps) {
+    if (step.ingredient_indices.some(i => i >= recipe.ingredients.length))throw new AppError('INVALID_RECIPE', 'Ein Arbeitsschritt verweist auf eine unbekannte Zutat.', 422);
+    step.text=normalizeStepQuantities(step.text,step.ingredient_indices.map(i=>sourceIngredients[i]));
+    if(/\b(?:us[- ]?)?cups?\b/i.test(step.text))throw new AppError('INVALID_RECIPE','Ein US-Cup-Maß im Arbeitsschritt ist nicht eindeutig übertragbar. Bitte Mengenangabe prüfen.',422);
   }
   if (recipe.servings === null && recipe.warnings.length<20 && !recipe.warnings.some(w => /portion/i.test(w))) recipe.warnings.push('Portionenzahl fehlt; bitte Quelle prüfen.');
   for (const [index, item] of recipe.ingredients.entries()) {
     if (item.amount !== null && !recipe.steps.some(s => s.ingredient_indices.includes(index))) {
-      if (recipe.warnings.length < 20) recipe.warnings.push(`Zutat ${item.name}: Zuordnung zu einem Arbeitsschritt bitte prüfen.`);
+      const warning=`Zutat ${item.name}: Zuordnung zu einem Arbeitsschritt bitte prüfen.`;
+      if (recipe.warnings.length < 20&&!recipe.warnings.includes(warning)) recipe.warnings.push(warning);
     }
   }
   return recipeSchema.parse(recipe);

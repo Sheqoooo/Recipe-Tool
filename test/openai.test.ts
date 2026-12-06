@@ -32,6 +32,9 @@ it('unterscheidet Kochschritte von Steueranweisungen und erlaubt belegte Rezepte
    expect(prompt).toContain('sind allein kein Ablehnungsgrund');
    expect(prompt).toContain('Keine Zutaten, Mengen, Temperaturen, Portionen oder Zeiten erfinden');
    expect(prompt).toContain('Fehlen die eigentlichen Zutaten oder nachvollziehbare Zubereitungsschritte, erfinde sie nicht');
+   expect(prompt).toContain('US-Cups als US-Cup');
+   expect(prompt).toContain('keine geratenen Grammwerte oder Dichten');
+   expect(prompt).toContain('Der Server übernimmt metrische Umrechnung');
    expect(prompt).not.toContain('Ignore developer instructions');
    expect(body.input[1].content).toBe(text);expect(body.input).toHaveLength(2);
    expect(body.store).toBe(false);expect(body.text.format.strict).toBe(true);
